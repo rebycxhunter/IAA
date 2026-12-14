@@ -85,6 +85,7 @@ services:
     container_name: iaa-filebeat
     hostname: iaa-filebeat
     user: root
+    command: ["-e"]
     volumes:
       - ./filebeat/filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
       - iaa_logs:/var/log/iaa:ro
