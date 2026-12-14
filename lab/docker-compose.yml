@@ -1,0 +1,65 @@
+# IAA lab environment (runs on IAA-LAB01)
+# One container per simulated endpoint/device, static IPs on an isolated bridge network.
+# NOTE: 192.168.50.0/24 is internal to this VM. It is NOT routable from IAA-ELK01 —
+# telemetry leaves via the VM host IP (see docs/network-design.md).
+
+name: iaa-lab
+
+networks:
+  iaa_lab_net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 192.168.50.0/24
+          gateway: 192.168.50.1
+
+services:
+  IAA-WIN-SIM01:
+    image: debian:13
+    hostname: IAA-WIN-SIM01
+    container_name: IAA-WIN-SIM01
+    command: sleep infinity
+    restart: unless-stopped
+    networks:
+      iaa_lab_net:
+        ipv4_address: 192.168.50.10
+
+  IAA-LINUX01:
+    image: debian:13
+    hostname: IAA-LINUX01
+    container_name: IAA-LINUX01
+    command: sleep infinity
+    restart: unless-stopped
+    networks:
+      iaa_lab_net:
+        ipv4_address: 192.168.50.11
+
+  IAA-LINUX02:
+    image: debian:13
+    hostname: IAA-LINUX02
+    container_name: IAA-LINUX02
+    command: sleep infinity
+    restart: unless-stopped
+    networks:
+      iaa_lab_net:
+        ipv4_address: 192.168.50.12
+
+  IAA-LINUX03:
+    image: debian:13
+    hostname: IAA-LINUX03
+    container_name: IAA-LINUX03
+    command: sleep infinity
+    restart: unless-stopped
+    networks:
+      iaa_lab_net:
+        ipv4_address: 192.168.50.13
+
+  GW-ATTACK01:
+    image: debian:13
+    hostname: GW-ATTACK01
+    container_name: GW-ATTACK01
+    command: sleep infinity
+    restart: unless-stopped
+    networks:
+      iaa_lab_net:
+        ipv4_address: 192.168.50.30
