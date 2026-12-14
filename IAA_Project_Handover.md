@@ -1,8 +1,8 @@
 # IAA Cybersecurity & Data Engineering Lab
 ## Project Handover
 
-**Status:** Architecture planning / brainstorming  
-**Implementation:** Not started — no code or configuration should be written until explicitly requested  
+**Status:** Foundation scaffolded; endpoint/GhostWire/ELK internals still to build  
+**Implementation:** Started — repo scaffolding committed (see section 13). Build one decision at a time.  
 **Last updated:** 14 December 2026
 
 ---
@@ -292,8 +292,12 @@ Important distinction: Docker container IPs on one VM are not automatically rout
 | Scenario ground truth | Private, not exposed to SOC analyst |
 | Development | VS Code |
 | AI assistance | VS Code-integrated coding agent desired |
-| Version control | GitHub |
-| IP assignment | Static addressing desired; final cross-VM plan open |
+| Version control | GitHub (`github.com/rebycxhunter/IAA`, SSH remote, branch `main`) |
+| IP assignment | Static container IPs on `192.168.50.0/24` (LAB01-internal); cross-VM via Proxmox virtual bridge — final host IPs TBD |
+| Cross-VM connectivity | Proxmox virtual bridge (vmbr); VMs routable at host level |
+| Telemetry forwarding | LAB01 shippers → ELK01 **host IP**, published Logstash beats port 5044 |
+| ELK version | 8.17.0 pinned, single-node, security disabled (lab-only) |
+| Git workflow | Plain commits, no AI co-author trailer |
 
 ## 11. Open decisions and next steps
 
@@ -317,8 +321,8 @@ These are not settled yet:
 
 ## 12. Working rules for the next conversation
 
-- The project is still in brainstorming and architecture planning.
-- **Do not write code, scripts, Docker Compose files, or configuration until the user explicitly asks to begin implementation.**
+- Implementation has begun (user explicitly requested it) — the earlier "do not write code" freeze is lifted, but keep building incrementally.
+- **Do not push commits with an AI co-author trailer — user preference.**
 - Continue one decision at a time.
 - Explain technical concepts in beginner-friendly language.
 - Keep the design simple and avoid unnecessary VMs or services.
@@ -335,6 +339,30 @@ Two Proxmox VMs, both running Debian 13:
 2. `IAA-ELK01` — a separate Docker-managed ELK stack.
 
 The overall project is developed and version-controlled through VS Code and GitHub, with assistance from an AI coding agent.
+
+---
+
+## 13. Session log — foundation scaffolding (14 December 2026)
+
+What was done in the first implementation session (commits `fb474fb`, `a59a77e`, plus this update, on `main`):
+
+- **Repo set up on GitHub** (`github.com/rebycxhunter/IAA`). SSH key added to the GitHub account; remote switched from HTTPS to `git@github.com:rebycxhunter/IAA.git`. Commits are pushed over SSH.
+- **README.md** rewritten with project overview, architecture, and quick start for both VMs.
+- **`lab/docker-compose.yml`** — Compose project `iaa-lab`, bridge network `192.168.50.0/24` (gateway `.1`), five `debian:13` containers held alive with `sleep infinity`:
+  - `IAA-WIN-SIM01` (192.168.50.10), `IAA-LINUX01` (.11), `IAA-LINUX02` (.12), `IAA-LINUX03` (.13), `GW-ATTACK01` (192.168.50.30)
+- **`elk/docker-compose.yml`** — independent Compose project `iaa-elk` with Elasticsearch, Logstash, Kibana **8.17.0**, single-node, `xpack.security.enabled=false`, ES heap 512m, named volume `es_data`. Logstash publishes beats input on host port **5044**; Kibana on **5601**; ES on **9200**.
+- **`elk/logstash/pipeline/iaa-telemetry.conf`** — beats input :5044 → Elasticsearch output, index `iaa-logs-%{+YYYY.MM.dd}`. Filter section is an empty TODO.
+- **`docs/network-design.md`** — records the Proxmox virtual-bridge decision, placeholder host IPs (LAB01 `192.168.100.10`, ELK01 `192.168.100.20` — confirm against the real bridge), and the telemetry path: endpoint container → LAB01 host IP → vmbr → ELK01 host IP:5044 → Logstash.
+- **`lab/endpoints/`, `lab/ghostwire/`, `lab/activity-generators/`** — placeholder READMEs describing planned contents; no logic implemented yet.
+- **`tests/validate-compose.sh`** — runs `docker compose config` on both projects (to be run on the VMs; Docker not available in the dev sandbox, YAML syntax verified locally).
+- **`.gitignore`** — `.env`, logs, ES data dir.
+
+### Not done yet / next steps
+
+1. User spins up the two Proxmox VMs on the virtual bridge; report actual host IPs to replace the placeholders in `docs/network-design.md`.
+2. Install Docker on both VMs, clone the repo, run each Compose project, run `tests/validate-compose.sh`.
+3. Then, one decision at a time: telemetry shipper on LAB01 (Beats → ELK01 host IP:5044), endpoint services/users, GhostWire scenario manager, activity generators, Logstash parsing/ECS, Kibana dashboards.
+
 IAA Cybersecurity & Data Engineering Lab
 Project Handover
 Status: Architecture planning / brainstorming
