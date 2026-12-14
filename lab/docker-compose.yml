@@ -1,7 +1,8 @@
-# IAA lab environment (runs on IAA-LAB01)
+# IAA lab environment (runs on the IAA-LAB01 LXC container)
 # One container per simulated endpoint/device, static IPs on an isolated bridge network.
-# NOTE: 192.168.50.0/24 is internal to this VM. It is NOT routable from IAA-ELK01 —
-# telemetry leaves via the VM host IP (see docs/network-design.md).
+# NOTE: 192.168.50.0/24 is internal to IAA-LAB01 only. It is NOT routable from IAA-ELK01 —
+# telemetry leaves via the LAB01 container IP 192.168.1.224 to ELK01 192.168.1.223:5044
+# (see docs/network-design.md).
 
 name: iaa-lab
 
@@ -13,6 +14,11 @@ networks:
         - subnet: 192.168.50.0/24
           gateway: 192.168.50.1
 
+volumes:
+  # Shared log volume: endpoint containers write NDJSON telemetry here,
+  # filebeat reads it and ships to Logstash on IAA-ELK01.
+  iaa_logs:
+
 services:
   IAA-WIN-SIM01:
     image: debian:13
@@ -23,6 +29,8 @@ services:
     networks:
       iaa_lab_net:
         ipv4_address: 192.168.50.10
+    volumes:
+      - iaa_logs:/var/log/iaa
 
   IAA-LINUX01:
     image: debian:13
@@ -33,6 +41,8 @@ services:
     networks:
       iaa_lab_net:
         ipv4_address: 192.168.50.11
+    volumes:
+      - iaa_logs:/var/log/iaa
 
   IAA-LINUX02:
     image: debian:13
@@ -43,6 +53,8 @@ services:
     networks:
       iaa_lab_net:
         ipv4_address: 192.168.50.12
+    volumes:
+      - iaa_logs:/var/log/iaa
 
   IAA-LINUX03:
     image: debian:13
@@ -53,6 +65,8 @@ services:
     networks:
       iaa_lab_net:
         ipv4_address: 192.168.50.13
+    volumes:
+      - iaa_logs:/var/log/iaa
 
   GW-ATTACK01:
     image: debian:13
@@ -63,3 +77,17 @@ services:
     networks:
       iaa_lab_net:
         ipv4_address: 192.168.50.30
+    volumes:
+      - iaa_logs:/var/log/iaa
+
+  filebeat:
+    image: docker.elastic.co/beats/filebeat:8.17.0
+    container_name: iaa-filebeat
+    hostname: iaa-filebeat
+    user: root
+    volumes:
+      - ./filebeat/filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
+      - iaa_logs:/var/log/iaa:ro
+    networks:
+      - iaa_lab_net
+    restart: unless-stopped

@@ -1,0 +1,24 @@
+# Filebeat config for IAA-LAB01.
+# Tails newline-delimited JSON logs that endpoint containers write to the shared
+# iaa_logs volume, and ships them to Logstash on IAA-ELK01 (beats input, port 5044).
+
+filebeat.inputs:
+  - type: filestream
+    id: iaa-endpoint-logs
+    enabled: true
+    paths:
+      - /var/log/iaa/*.log
+    parsers:
+      - ndjson:
+          keys_under_root: true
+          add_error_key: true
+
+output.logstash:
+  hosts: ["192.168.1.223:5044"]
+
+# Lab-only: no index templates/ILM management against Elasticsearch.
+setup.template.enabled: false
+setup.ilm.enabled: false
+
+logging.level: info
+strict.perms: false

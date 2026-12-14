@@ -298,7 +298,7 @@ Important distinction: Docker container IPs inside one LXC container are not aut
 | Version control | GitHub (`github.com/rebycxhunter/IAA`, SSH remote, branch `main`) |
 | IP assignment | Endpoint containers static on `192.168.50.0/24` (LAB01-internal); LXC containers on vmbr: LAB01 `192.168.1.224`, ELK01 `192.168.1.223` |
 | Cross-environment connectivity | Proxmox virtual bridge (vmbr); LXC containers routable at host level |
-| Telemetry forwarding | LAB01 shippers → ELK01 **host IP**, published Logstash beats port 5044 |
+| Telemetry forwarding | Filebeat container on LAB01 → ELK01 container IP `192.168.1.223:5044` (Logstash beats input); endpoints write NDJSON to shared `iaa_logs` volume |
 | ELK version | 8.17.0 pinned, single-node, security disabled (lab-only) |
 | Git workflow | Plain commits, no AI co-author trailer |
 
@@ -379,6 +379,15 @@ Commits `5755c13`, `90a83f1` on `main`:
 - **IAA-LAB01 status:** Docker + Compose installed, repo cloned over HTTPS (`https://github.com/rebycxhunter/IAA.git`), `lab/` Compose project up — five containers on `192.168.50.0/24` (WIN-SIM01 .10, LINUX01 .11, LINUX02 .12, LINUX03 .13, GW-ATTACK01 .30).
 - **IAA-ELK01 status:** not started yet — git/repo not pulled on ELK01. Next: `apt-get install -y git docker.io docker-compose`, clone repo, `cd elk && docker compose up -d`, verify with `curl http://192.168.1.223:9200`. If ES fails on `vm.max_map_count`, set it on the **Proxmox host** (`sysctl -w vm.max_map_count=262144`) since LXC shares the host kernel.
 - **Still open:** port 5044 reachability test LAB01 → ELK01, telemetry shipper choice, all endpoint/GhostWire/Logstash/Kibana build-out.
+
+---
+
+## 15. Session log — ELK up, network proven, Filebeat shipper added (14 December 2026)
+
+- **IAA-ELK01 is fully up:** git + `docker.io`/`docker-compose` installed, repo cloned, `elk/` Compose project running. ES reachable on `192.168.1.223:9200`; Logstash beats input on 5044; Kibana on 5601.
+- **Cross-environment path verified from LAB01:** `nc -vz 192.168.1.223 5044` and `9200` both succeed.
+- **Telemetry shipper decided (open decision 11):** Filebeat 8.17.0 as a sixth service in `lab/docker-compose.yml` (`lab/filebeat/filebeat.yml`), tailing NDJSON logs from the shared `iaa_logs` volume (mounted into all five endpoint containers at `/var/log/iaa`) and shipping to `192.168.1.223:5044`.
+- **Next:** `git pull` on LAB01, `docker compose up -d` in `lab/`, write a test JSON line into `/var/log/iaa/` from an endpoint container, confirm the document appears in the `iaa-logs-*` index (Kibana Discover or `curl 192.168.1.223:9200/iaa-logs-*/_search`).
 
 IAA Cybersecurity & Data Engineering Lab
 Project Handover
