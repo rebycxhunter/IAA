@@ -28,9 +28,11 @@ Keep the project beginner-friendly and manageable. Make architectural decisions 
 
 ## 2. Current high-level architecture
 
-**Decision: Use two Proxmox VMs, both running Debian 13.**
+**Decision: Use two Proxmox LXC containers (unprivileged), both running Debian 13.**
 
-Keep the IAA simulation environment separate from the ELK stack. Each VM has its own Docker environment and its own Docker Compose project.
+Keep the IAA simulation environment separate from the ELK stack. Each container has its own Docker environment and its own Docker Compose project.
+
+**LXC note:** Both containers must be created as *unprivileged* LXC containers so that Docker can run safely inside them.
 
 ```text
                          VS Code
@@ -39,7 +41,7 @@ Keep the IAA simulation environment separate from the ELK stack. Each VM has its
                  Project repository
                     /           \
                    /             \
-       Proxmox VM 1             Proxmox VM 2
+       Proxmox LXC 1            Proxmox LXC 2
        IAA-LAB01                IAA-ELK01
        Debian 13                Debian 13
        Docker                   Docker
@@ -53,7 +55,7 @@ Keep the IAA simulation environment separate from the ELK stack. Each VM has its
                  Telemetry forwarding
 ```
 
-### VM 1 — `IAA-LAB01`
+### LXC container 1 — `IAA-LAB01`
 
 - OS: Debian 13.
 - Runs Docker Engine and Docker Compose.
@@ -61,9 +63,9 @@ Keep the IAA simulation environment separate from the ELK stack. Each VM has its
 - Hosts GhostWire's scenario manager and remote activity engine.
 - Runs benign employee activity generators.
 - Produces endpoint and application telemetry.
-- Sends telemetry to the separate ELK VM.
+- Sends telemetry to the separate ELK container.
 
-### VM 2 — `IAA-ELK01`
+### LXC container 2 — `IAA-ELK01`
 
 - OS: Debian 13.
 - Runs Docker Engine and Docker Compose independently of IAA-LAB01.
@@ -71,7 +73,7 @@ Keep the IAA simulation environment separate from the ELK stack. Each VM has its
 - Receives, processes, stores, and presents IAA telemetry.
 - Can be maintained, upgraded, or restarted separately from the IAA simulation environment.
 
-**Important:** The ELK stack is not to be hosted inside the IAA lab VM. It has its own Proxmox VM and Docker Compose environment.
+**Important:** The ELK stack is not to be hosted inside the IAA lab container. It has its own Proxmox LXC container and Docker Compose environment.
 
 ## 3. IAA organization and endpoints
 
@@ -191,7 +193,7 @@ All attack activity must remain within the authorized lab environment.
 
 ## 7. ELK and data engineering
 
-ELK runs on the separate `IAA-ELK01` VM, using Docker Compose independently of the IAA lab.
+ELK runs on the separate `IAA-ELK01` LXC container, using Docker Compose independently of the IAA lab.
 
 Core components:
 
@@ -263,9 +265,9 @@ Earlier, the user chose a simple network approach:
 - Avoid a dedicated firewall/router VM for now.
 - Keep the lab isolated from the home network and public internet by default.
 
-The earlier one-network proposal was made when all services were expected to be on one VM. With ELK now on a separate VM, the cross-VM network design must be revisited before implementation.
+The earlier one-network proposal was made when all services were expected to be on one environment. With ELK now on a separate LXC container, the cross-environment network design must be revisited before implementation.
 
-Important distinction: Docker container IPs on one VM are not automatically routable from containers on another VM. Telemetry forwarding between `IAA-LAB01` and `IAA-ELK01` must use a deliberate, reachable network path. Do not assume the proposed container IPs are the addresses that the other VM will connect to.
+Important distinction: Docker container IPs inside one LXC container are not automatically routable from containers in another. Telemetry forwarding between `IAA-LAB01` and `IAA-ELK01` must use a deliberate, reachable network path. Do not assume the proposed endpoint container IPs are the addresses that the other environment will connect to.
 
 ## 10. Decisions confirmed so far
 
@@ -278,10 +280,11 @@ Important distinction: Docker container IPs on one VM are not automatically rout
 | Defender perspective | IAA SOC |
 | Active Directory | Not included |
 | Hypervisor | Proxmox |
-| VM count | Two |
-| VM operating system | Debian 13 on both |
-| IAA environment | Dedicated `IAA-LAB01` VM |
-| ELK environment | Separate `IAA-ELK01` VM |
+| LXC container count | Two |
+| Container operating system | Debian 13 on both |
+| Container type | Unprivileged (required for Docker inside) |
+| IAA environment | Dedicated `IAA-LAB01` LXC container |
+| ELK environment | Separate `IAA-ELK01` LXC container |
 | Container management | Docker / Docker Compose |
 | Endpoint model | One container per simulated device |
 | GhostWire control | Terminal-based scenario manager |
@@ -293,8 +296,8 @@ Important distinction: Docker container IPs on one VM are not automatically rout
 | Development | VS Code |
 | AI assistance | VS Code-integrated coding agent desired |
 | Version control | GitHub (`github.com/rebycxhunter/IAA`, SSH remote, branch `main`) |
-| IP assignment | Static container IPs on `192.168.50.0/24` (LAB01-internal); cross-VM via Proxmox virtual bridge — final host IPs TBD |
-| Cross-VM connectivity | Proxmox virtual bridge (vmbr); VMs routable at host level |
+| IP assignment | Static endpoint IPs on `192.168.50.0/24` (LAB01-internal); cross-environment via Proxmox virtual bridge — final LXC container IPs TBD |
+| Cross-environment connectivity | Proxmox virtual bridge (vmbr); LXC containers routable at host level |
 | Telemetry forwarding | LAB01 shippers → ELK01 **host IP**, published Logstash beats port 5044 |
 | ELK version | 8.17.0 pinned, single-node, security disabled (lab-only) |
 | Git workflow | Plain commits, no AI co-author trailer |
@@ -303,9 +306,9 @@ Important distinction: Docker container IPs on one VM are not automatically rout
 
 These are not settled yet:
 
-1. VM CPU, RAM, and disk allocations.
-2. Debian 13 installation details and Docker installation approach.
-3. Final Proxmox network and cross-VM connectivity.
+1. LXC container CPU, RAM, and disk allocations.
+2. Debian 13 container template details and Docker installation approach.
+3. Final Proxmox network and cross-container connectivity.
 4. Final IP plan, including host and container addresses.
 5. Final Docker container breakdown and mapping to five logical workstations.
 6. Whether a real Windows VM is eventually needed.
@@ -333,7 +336,7 @@ These are not settled yet:
 
 ### Current project baseline
 
-Two Proxmox VMs, both running Debian 13:
+Two unprivileged Proxmox LXC containers, both running Debian 13:
 
 1. `IAA-LAB01` — Docker-based IAA endpoint simulations, GhostWire, and benign activity.
 2. `IAA-ELK01` — a separate Docker-managed ELK stack.
@@ -354,13 +357,13 @@ What was done in the first implementation session (commits `fb474fb`, `a59a77e`,
 - **`elk/logstash/pipeline/iaa-telemetry.conf`** — beats input :5044 → Elasticsearch output, index `iaa-logs-%{+YYYY.MM.dd}`. Filter section is an empty TODO.
 - **`docs/network-design.md`** — records the Proxmox virtual-bridge decision, placeholder host IPs (LAB01 `192.168.100.10`, ELK01 `192.168.100.20` — confirm against the real bridge), and the telemetry path: endpoint container → LAB01 host IP → vmbr → ELK01 host IP:5044 → Logstash.
 - **`lab/endpoints/`, `lab/ghostwire/`, `lab/activity-generators/`** — placeholder READMEs describing planned contents; no logic implemented yet.
-- **`tests/validate-compose.sh`** — runs `docker compose config` on both projects (to be run on the VMs; Docker not available in the dev sandbox, YAML syntax verified locally).
+- **`tests/validate-compose.sh`** — runs `docker compose config` on both projects (to be run on the LXC containers; Docker not available in the dev sandbox, YAML syntax verified locally).
 - **`.gitignore`** — `.env`, logs, ES data dir.
 
 ### Not done yet / next steps
 
-1. User spins up the two Proxmox VMs on the virtual bridge; report actual host IPs to replace the placeholders in `docs/network-design.md`.
-2. Install Docker on both VMs, clone the repo, run each Compose project, run `tests/validate-compose.sh`.
+1. User spins up the two Proxmox LXC containers (unprivileged) on the virtual bridge; report actual container IPs to replace the placeholders in `docs/network-design.md`.
+2. Install Docker on both LXC containers, clone the repo, run each Compose project, run `tests/validate-compose.sh`.
 3. Then, one decision at a time: telemetry shipper on LAB01 (Beats → ELK01 host IP:5044), endpoint services/users, GhostWire scenario manager, activity generators, Logstash parsing/ECS, Kibana dashboards.
 
 IAA Cybersecurity & Data Engineering Lab
@@ -400,7 +403,7 @@ Plain text
                  Project repository
                     /           \
                    /             \
-       Proxmox VM 1             Proxmox VM 2
+       Proxmox LXC 1            Proxmox LXC 2
        IAA-LAB01                IAA-ELK01
        Debian 13                Debian 13
        Docker                   Docker
