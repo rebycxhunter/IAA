@@ -1,0 +1,435 @@
+# IAA Cybersecurity & Data Engineering Lab
+## Project Handover
+
+**Status:** Architecture planning / brainstorming  
+**Implementation:** Not started — no code or configuration should be written until explicitly requested  
+**Last updated:** 14 December 2026
+
+---
+
+## 1. Project purpose
+
+IAA is a fictional, small, secretive government organization with a classified atmospheric-control program. The lab uses this fictional setting to create a practical cybersecurity and data-engineering environment.
+
+The user takes the role of an IAA Security Operations Center (SOC) defender. A fictional hacktivist collective, **GhostWire**, generates adversary activity for investigation.
+
+The lab's goals include:
+
+- Security monitoring, threat hunting, and incident investigation.
+- Controlled attack simulation, including failed and successful activity.
+- Endpoint and application telemetry generation.
+- Log collection, parsing, transformation, normalization, and enrichment.
+- Elasticsearch, Logstash, and Kibana (ELK).
+- Event correlation, dashboards, and alerting.
+- GitHub-based version control.
+- AI-assisted development from VS Code.
+
+Keep the project beginner-friendly and manageable. Make architectural decisions incrementally rather than overengineering.
+
+## 2. Current high-level architecture
+
+**Decision: Use two Proxmox VMs, both running Debian 13.**
+
+Keep the IAA simulation environment separate from the ELK stack. Each VM has its own Docker environment and its own Docker Compose project.
+
+```text
+                         VS Code
+                  AI coding agent + GitHub
+                            |
+                 Project repository
+                    /           \
+                   /             \
+       Proxmox VM 1             Proxmox VM 2
+       IAA-LAB01                IAA-ELK01
+       Debian 13                Debian 13
+       Docker                   Docker
+       IAA simulation           ELK stack
+       GhostWire                Elasticsearch
+       Simulated endpoints      Logstash
+       Benign activity          Kibana
+                   \             /
+                    \           /
+                 Internal lab network
+                 Telemetry forwarding
+```
+
+### VM 1 — `IAA-LAB01`
+
+- OS: Debian 13.
+- Runs Docker Engine and Docker Compose.
+- Hosts the IAA endpoint simulations.
+- Hosts GhostWire's scenario manager and remote activity engine.
+- Runs benign employee activity generators.
+- Produces endpoint and application telemetry.
+- Sends telemetry to the separate ELK VM.
+
+### VM 2 — `IAA-ELK01`
+
+- OS: Debian 13.
+- Runs Docker Engine and Docker Compose independently of IAA-LAB01.
+- Hosts Elasticsearch, Logstash, and Kibana.
+- Receives, processes, stores, and presents IAA telemetry.
+- Can be maintained, upgraded, or restarted separately from the IAA simulation environment.
+
+**Important:** The ELK stack is not to be hosted inside the IAA lab VM. It has its own Proxmox VM and Docker Compose environment.
+
+## 3. IAA organization and endpoints
+
+IAA is a fictional organization with:
+
+- One headquarters.
+- Eleven employees.
+- Five logical employee workstations.
+- No Active Directory.
+
+Proposed employee distribution:
+
+| Department | Employees |
+|---|---:|
+| Executive Office | 1 |
+| Intelligence Division | 2 |
+| Research Division | 2 |
+| Field Operations | 2 |
+| IT Department | 1 |
+| Security Operations | 2 |
+| Administration | 1 |
+| **Total** | **11** |
+
+Proposed logical workstation identities:
+
+| Logical endpoint | Department |
+|---|---|
+| `IAA-EXEC-01` | Executive Office |
+| `IAA-INTEL-01` | Intelligence |
+| `IAA-RESEARCH-01` | Research |
+| `IAA-FIELD-01` | Field Operations |
+| `IAA-ITSEC-01` | IT / Security |
+
+Employees have individual identities even if they share a logical workstation. The final mapping of employees to simulated containers is still open.
+
+## 4. Docker-based endpoint simulation
+
+The earlier seven-VM design was simplified. The IAA endpoints will be represented by Docker containers on `IAA-LAB01`, rather than separate Proxmox VMs.
+
+**Decision: One container per simulated endpoint/device.**
+
+Each endpoint container should have its own:
+
+- Hostname and logical identity.
+- Container-network IP address.
+- Services and applications appropriate to its role.
+- Simulated users and activity.
+- Logs and telemetry.
+
+Proposed container identities and IPs:
+
+| Container | Proposed IP | Purpose |
+|---|---|---|
+| `IAA-WIN-SIM01` | `192.168.50.10` | Windows-style telemetry simulation |
+| `IAA-LINUX01` | `192.168.50.11` | Research endpoint |
+| `IAA-LINUX02` | `192.168.50.12` | Field operations endpoint |
+| `IAA-LINUX03` | `192.168.50.13` | IT / Security endpoint |
+| `GW-ATTACK01` | `192.168.50.30` | GhostWire environment |
+
+These addresses are proposals, not deployed or finalized settings. The earlier proposed `192.168.50.0/24` range must be checked against the Docker and Proxmox network design before implementation.
+
+**Windows limitation:** A Linux container producing Windows-style events is a telemetry simulation, not a genuine Windows operating system. It will not reproduce authentic Windows event logging or Windows remote-management behavior. Decide later whether the realism required justifies adding a real Windows VM.
+
+The five logical employee workstations do not necessarily need to map one-to-one to containers. The final endpoint model remains to be designed.
+
+## 5. GhostWire adversary environment
+
+GhostWire is a fictional hacktivist collective. Its simulation environment will run as a dedicated container, `GW-ATTACK01`, on `IAA-LAB01`.
+
+Proposed components:
+
+### Terminal scenario manager
+A command-line interface for selecting and launching exercises.
+
+### Remote activity engine
+Coordinates activity from GhostWire toward IAA endpoint containers over the lab network. The intended model is remote activity against targets, rather than generating all attack evidence locally on the target.
+
+SSH is a natural remote-access mechanism for Linux targets. Windows-style remote activity requires a separate decision because a Linux-based Windows telemetry simulation is not a real Windows host.
+
+### Private scenario tracker
+Keeps exercise ground truth, such as:
+
+- Scenario identifier.
+- Intended activity and sequence.
+- Target endpoints.
+- Expected results.
+- Actual execution outcome.
+
+Scenario identifiers and answers must not appear in analyst-facing telemetry or dashboards. The SOC analyst should investigate the evidence and determine what happened. An instructor/ground-truth view may be considered later.
+
+### GhostWire lab accounts
+**Decision: Use dedicated lab accounts, separate from employee credentials.**
+
+Use separate GhostWire accounts on individual target endpoints, with controlled permissions. Do not use real employee credentials for exercises. Account names and permissions are not finalized.
+
+## 6. Simulation model and scenario ideas
+
+**Decision: Combined simulation model.**
+
+- Benign employee activity runs continuously.
+- The user manually launches attack scenarios.
+- Both failed and successful simulated activity are supported.
+- Scenario difficulty should be adjustable later.
+- Initial exercises should be beginner-friendly and reasonably easy to investigate.
+- Scenario labels remain private to the simulation engine.
+
+Proposed scenario concepts (not implemented or fully specified):
+
+| Scenario name | General theme |
+|---|---|
+| Operation Ghost Signal | Reconnaissance and authentication attempts |
+| Operation Insider | Suspicious employee-account behavior |
+| Operation Classified | Unauthorized research-document access and simulated exfiltration |
+| Operation Blackout | Simulated service disruption |
+
+All attack activity must remain within the authorized lab environment.
+
+## 7. ELK and data engineering
+
+ELK runs on the separate `IAA-ELK01` VM, using Docker Compose independently of the IAA lab.
+
+Core components:
+
+- Elasticsearch — storage and indexing.
+- Logstash — parsing, transformation, normalization, and enrichment.
+- Kibana — searches, dashboards, visualizations, alerts, and investigation.
+
+Potential telemetry sources:
+
+- Linux authentication and system logs.
+- Windows-style event telemetry.
+- Application and web-server logs.
+- Network activity.
+- JSON, CSV, and plain-text data.
+
+Collection technology (for example, Elastic Agent or Beats) has not been finalized.
+
+Learning objectives:
+
+- Log collection and ingestion.
+- Parsing and transformation.
+- Schema normalization, potentially using ECS.
+- Enrichment and event correlation.
+- Elasticsearch indices, mappings, and templates.
+- Data quality, duplicate events, and malformed records.
+- Retention and pipeline monitoring.
+- Dashboards, alerts, threat hunting, and incident investigation.
+
+## 8. VS Code, AI agent, and GitHub
+
+**Decisions:**
+
+- VS Code is the central development workspace.
+- The user wants an AI coding agent to help write, explain, review, and troubleshoot project code.
+- GitHub will provide version control and project history.
+- The repository should contain the configuration and documentation needed to maintain and recreate the lab.
+
+The AI agent should help with Docker Compose files, endpoint simulations, activity generators, GhostWire scenario components, Logstash pipelines, Elasticsearch mappings, Kibana dashboards, tests, and documentation.
+
+The user should be able to review changes and approve commands. Do not assume the agent should operate autonomously without review.
+
+Proposed repository structure (not final):
+
+```text
+IAA/
+├── lab/
+│   ├── docker-compose.yml
+│   ├── endpoints/
+│   ├── ghostwire/
+│   └── activity-generators/
+├── elk/
+│   ├── docker-compose.yml
+│   ├── elasticsearch/
+│   ├── logstash/
+│   └── kibana/
+├── docs/
+├── tests/
+└── README.md
+```
+
+The `lab/` and `elk/` directories should have separate Compose projects so each environment can be managed independently.
+
+## 9. Network design
+
+Earlier, the user chose a simple network approach:
+
+- Keep networking simple.
+- Use static IPs for predictable endpoint identities and easier troubleshooting.
+- Avoid a dedicated firewall/router VM for now.
+- Keep the lab isolated from the home network and public internet by default.
+
+The earlier one-network proposal was made when all services were expected to be on one VM. With ELK now on a separate VM, the cross-VM network design must be revisited before implementation.
+
+Important distinction: Docker container IPs on one VM are not automatically routable from containers on another VM. Telemetry forwarding between `IAA-LAB01` and `IAA-ELK01` must use a deliberate, reachable network path. Do not assume the proposed container IPs are the addresses that the other VM will connect to.
+
+## 10. Decisions confirmed so far
+
+| Area | Current decision |
+|---|---|
+| Organization | Fictional IAA |
+| Adversary | GhostWire |
+| Employees | 11 |
+| Headquarters | One |
+| Defender perspective | IAA SOC |
+| Active Directory | Not included |
+| Hypervisor | Proxmox |
+| VM count | Two |
+| VM operating system | Debian 13 on both |
+| IAA environment | Dedicated `IAA-LAB01` VM |
+| ELK environment | Separate `IAA-ELK01` VM |
+| Container management | Docker / Docker Compose |
+| Endpoint model | One container per simulated device |
+| GhostWire control | Terminal-based scenario manager |
+| Attack model | Remote activity from GhostWire |
+| Employee activity | Continuous benign activity |
+| Attack activation | Manually launched scenarios |
+| GhostWire credentials | Dedicated lab accounts, separate per target |
+| Scenario ground truth | Private, not exposed to SOC analyst |
+| Development | VS Code |
+| AI assistance | VS Code-integrated coding agent desired |
+| Version control | GitHub |
+| IP assignment | Static addressing desired; final cross-VM plan open |
+
+## 11. Open decisions and next steps
+
+These are not settled yet:
+
+1. VM CPU, RAM, and disk allocations.
+2. Debian 13 installation details and Docker installation approach.
+3. Final Proxmox network and cross-VM connectivity.
+4. Final IP plan, including host and container addresses.
+5. Final Docker container breakdown and mapping to five logical workstations.
+6. Whether a real Windows VM is eventually needed.
+7. Windows telemetry simulation method.
+8. Endpoint user identities, services, and activity profiles.
+9. GhostWire account names and permissions.
+10. Scenario definitions and execution behavior.
+11. Telemetry collection and forwarding method.
+12. ELK versions, configuration, storage, and retention.
+13. VS Code AI coding agent selection and workflow.
+14. GitHub repository setup and branching/commit practices.
+15. Backup, testing, and recovery strategy.
+
+## 12. Working rules for the next conversation
+
+- The project is still in brainstorming and architecture planning.
+- **Do not write code, scripts, Docker Compose files, or configuration until the user explicitly asks to begin implementation.**
+- Continue one decision at a time.
+- Explain technical concepts in beginner-friendly language.
+- Keep the design simple and avoid unnecessary VMs or services.
+- Preserve confirmed decisions. Only revisit them when a new requirement makes a change necessary.
+- Clearly distinguish confirmed decisions from proposals and unresolved questions.
+
+---
+
+### Current project baseline
+
+Two Proxmox VMs, both running Debian 13:
+
+1. `IAA-LAB01` — Docker-based IAA endpoint simulations, GhostWire, and benign activity.
+2. `IAA-ELK01` — a separate Docker-managed ELK stack.
+
+The overall project is developed and version-controlled through VS Code and GitHub, with assistance from an AI coding agent.
+IAA Cybersecurity & Data Engineering Lab
+Project Handover
+Status: Architecture planning / brainstorming
+Implementation: Not started — no code or configuration should be written until explicitly requested
+Last updated: 14 December 2026
+
+1. Project purpose
+IAA is a fictional, small, secretive government organization with a classified atmospheric-control program. The lab uses this fictional setting to create a practical cybersecurity and data-engineering environment.
+
+The user takes the role of an IAA Security Operations Center (SOC) defender. A fictional hacktivist collective, GhostWire, generates adversary activity for investigation.
+
+The lab's goals include:
+
+Security monitoring, threat hunting, and incident investigation.
+Controlled attack simulation, including failed and successful activity.
+Endpoint and application telemetry generation.
+Log collection, parsing, transformation, normalization, and enrichment.
+Elasticsearch, Logstash, and Kibana (ELK).
+Event correlation, dashboards, and alerting.
+GitHub-based version control.
+AI-assisted development from VS Code.
+Keep the project beginner-friendly and manageable. Make architectural decisions incrementally rather than overengineering.
+
+2. Current high-level architecture
+Decision: Use two Proxmox VMs, both running Debian 13.
+
+Keep the IAA simulation environment separate from the ELK stack. Each VM has its own Docker environment and its own Docker Compose project.
+
+Plain text
+￼
+￼
+                         VS Code
+                  AI coding agent + GitHub
+                            |
+                 Project repository
+                    /           \
+                   /             \
+       Proxmox VM 1             Proxmox VM 2
+       IAA-LAB01                IAA-ELK01
+       Debian 13                Debian 13
+       Docker                   Docker
+       IAA simulation           ELK stack
+       GhostWire                Elasticsearch
+       Simulated endpoints      Logstash
+       Benign activity          Kibana
+                   \             /
+                    \           /
+                 Internal lab network
+                 Telemetry forwarding
+VM 1 — IAA-LAB01
+OS: Debian 13.
+Runs Docker Engine and Docker Compose.
+Hosts the IAA endpoint simulations.
+Hosts GhostWire's scenario manager and remote activity engine.
+Runs benign employee activity generators.
+Produces endpoint and application telemetry.
+Sends telemetry to the separate ELK VM.
+VM 2 — IAA-ELK01
+OS: Debian 13.
+Runs Docker Engine and Docker Compose independently of IAA-LAB01.
+Hosts Elasticsearch, Logstash, and Kibana.
+Receives, processes, stores, and presents IAA telemetry.
+Can be maintained, upgraded, or restarted separately from the IAA simulation environment.
+Important: The ELK stack is not to be hosted inside the IAA lab VM. It has its own Proxmox VM and Docker Compose environment.
+
+3. IAA organization and endpoints
+IAA is a fictional organization with:
+
+One headquarters.
+Eleven employees.
+Five logical employee workstations.
+No Active Directory.
+Proposed employee distribution:
+
+Department	Employees
+Executive Office	1
+Intelligence Division	2
+Research Division	2
+Field Operations	2
+IT Department	1
+Security Operations	2
+Administration	1
+Total	11
+￼
+Proposed logical workstation identities:
+
+Logical endpoint	Department
+IAA-EXEC-01	Executive Office
+IAA-INTEL-01	Intelligence
+IAA-RESEARCH-01	Research
+IAA-FIELD-01	Field Operations
+IAA-ITSEC-01	IT / Security
+￼
+Employees have individual identities even if they share a logical workstation. The final mapping of employees to simulated containers is still open.
+
+4. Docker-based endpoint simulation
+The earlier seven-VM design was simplified. The IAA endpoints will be represented by Docker containers on IAA-LAB01, rather than separate Proxmox VMs.
+
