@@ -366,6 +366,20 @@ What was done in the first implementation session (commits `fb474fb`, `a59a77e`,
 2. Install Docker on both LXC containers, clone the repo, run each Compose project, run `tests/validate-compose.sh`.
 3. Then, one decision at a time: telemetry shipper on LAB01 (Beats → ELK01 host IP:5044), endpoint services/users, GhostWire scenario manager, activity generators, Logstash parsing/ECS, Kibana dashboards.
 
+---
+
+## 14. Session log — LXC migration and LAB01 bring-up (14 December 2026)
+
+Commits `5755c13`, `90a83f1` on `main`:
+
+- **Top-level environments changed from two Proxmox VMs to two unprivileged Proxmox LXC containers** (Debian 13), because LXC containers are fast to spin up/snapshot. Unprivileged + `nesting=1` required for Docker inside.
+- **Both LXC containers are running with internet access.** Confirmed IPs on the vmbr: `IAA-LAB01` = `192.168.1.224`, `IAA-ELK01` = `192.168.1.223`. Recorded in `docs/network-design.md`; telemetry path is endpoint container (192.168.50.x) → LAB01 `192.168.1.224` → ELK01 `192.168.1.223:5044`.
+- **Recommended specs** (open decision 1, pending confirmation): LAB01 2 vCPU / 4096 MiB RAM / 20 GB disk; ELK01 2 vCPU / 6144–8192 MiB RAM / 40 GB disk.
+- **Docker install:** official download.docker.com apt repo failed on the minimal LXC template (no `gpg`, repo never verified). Using Debian's own `docker.io` + `docker-compose` packages instead.
+- **IAA-LAB01 status:** Docker + Compose installed, repo cloned over HTTPS (`https://github.com/rebycxhunter/IAA.git`), `lab/` Compose project up — five containers on `192.168.50.0/24` (WIN-SIM01 .10, LINUX01 .11, LINUX02 .12, LINUX03 .13, GW-ATTACK01 .30).
+- **IAA-ELK01 status:** not started yet — git/repo not pulled on ELK01. Next: `apt-get install -y git docker.io docker-compose`, clone repo, `cd elk && docker compose up -d`, verify with `curl http://192.168.1.223:9200`. If ES fails on `vm.max_map_count`, set it on the **Proxmox host** (`sysctl -w vm.max_map_count=262144`) since LXC shares the host kernel.
+- **Still open:** port 5044 reachability test LAB01 → ELK01, telemetry shipper choice, all endpoint/GhostWire/Logstash/Kibana build-out.
+
 IAA Cybersecurity & Data Engineering Lab
 Project Handover
 Status: Architecture planning / brainstorming
