@@ -296,7 +296,7 @@ Important distinction: Docker container IPs inside one LXC container are not aut
 | Development | VS Code |
 | AI assistance | VS Code-integrated coding agent desired |
 | Version control | GitHub (`github.com/rebycxhunter/IAA`, SSH remote, branch `main`) |
-| IP assignment | Static endpoint IPs on `192.168.50.0/24` (LAB01-internal); cross-environment via Proxmox virtual bridge — final LXC container IPs TBD |
+| IP assignment | Endpoint containers static on `192.168.50.0/24` (LAB01-internal); LXC containers on vmbr: LAB01 `192.168.1.224`, ELK01 `192.168.1.223` |
 | Cross-environment connectivity | Proxmox virtual bridge (vmbr); LXC containers routable at host level |
 | Telemetry forwarding | LAB01 shippers → ELK01 **host IP**, published Logstash beats port 5044 |
 | ELK version | 8.17.0 pinned, single-node, security disabled (lab-only) |

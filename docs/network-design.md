@@ -2,17 +2,15 @@
 
 ## Confirmed
 
-- Two Proxmox VMs on a **Proxmox virtual bridge** (vmbr), so the VM host interfaces are routable to each other.
-- Lab is isolated from the home network and public internet by default. No dedicated firewall/router VM.
+- Two unprivileged Proxmox LXC containers on a **Proxmox virtual bridge** (vmbr), so the container interfaces are routable to each other.
+- Lab is isolated from the home network and public internet by default. No dedicated firewall/router container.
 
-## Proposed addressing (confirm against your actual Proxmox bridge when the VMs exist)
+## Confirmed addressing (actual IPs on the vmbr)
 
-| Host | Proposed IP on vmbr | Role |
+| Container | IP on vmbr | Role |
 |---|---|---|
-| `IAA-LAB01` | `192.168.100.10` | Lab VM (Docker) |
-| `IAA-ELK01` | `192.168.100.20` | ELK VM (Docker) |
-
-These are placeholders — replace with whatever your Proxmox bridge assigns.
+| `IAA-LAB01` | `192.168.1.224` | Lab LXC container (Docker) |
+| `IAA-ELK01` | `192.168.1.223` | ELK LXC container (Docker) |
 
 ## Container networks
 
@@ -23,9 +21,9 @@ These are placeholders — replace with whatever your Proxmox bridge assigns.
 
 ```
 endpoint container (192.168.50.x)
-  → docker NAT → IAA-LAB01 host IP (192.168.100.10)
-  → Proxmox vmbr → IAA-ELK01 host IP (192.168.100.20)
+  → docker NAT → IAA-LAB01 container IP (192.168.1.224)
+  → Proxmox vmbr → IAA-ELK01 container IP (192.168.1.223)
   → published port 5044 → Logstash beats input
 ```
 
-Shippers on LAB01 must therefore target the **ELK01 host IP**, port 5044 — never the container IPs on the ELK VM. Final IP plan remains an open decision (handover section 11, item 4).
+Shippers on LAB01 must therefore target the **ELK01 container IP** `192.168.1.223`, port 5044 — never the endpoint container IPs or the ELK-internal container IPs.
