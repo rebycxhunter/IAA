@@ -8,10 +8,10 @@ filebeat.inputs:
     enabled: true
     paths:
       - /var/log/iaa/*.log
-    parsers:
-      - ndjson:
-          keys_under_root: true
-          add_error_key: true
+    # NOTE: no ndjson/keys_under_root here on purpose — Filebeat ships the raw
+    # JSON line in "message" and Logstash parses it with a json filter. Pre-parsing
+    # on the Beat side trips logstash-input-beats bug #498 ("no implicit conversion
+    # of String into Hash" in BeatsHandler).
 
 output.logstash:
   hosts: ["192.168.1.223:5044"]
