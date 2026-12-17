@@ -24,50 +24,53 @@ services:
     image: debian:13
     hostname: IAA-WIN-SIM01
     container_name: IAA-WIN-SIM01
-    command: sleep infinity
+    command: ["bash", "/opt/activity/benign-endpoint.sh", "windows"]
     restart: unless-stopped
     networks:
       iaa_lab_net:
         ipv4_address: 192.168.50.10
     volumes:
       - iaa_logs:/var/log/iaa
+      - ./activity-generators/benign-endpoint.sh:/opt/activity/benign-endpoint.sh:ro
 
   IAA-LINUX01:
     image: debian:13
     hostname: IAA-LINUX01
     container_name: IAA-LINUX01
-    command: ["bash", "/opt/activity/benign-linux01.sh"]
+    command: ["bash", "/opt/activity/benign-endpoint.sh", "linux"]
     restart: unless-stopped
     networks:
       iaa_lab_net:
         ipv4_address: 192.168.50.11
     volumes:
       - iaa_logs:/var/log/iaa
-      - ./activity-generators/benign-linux01.sh:/opt/activity/benign-linux01.sh:ro
+      - ./activity-generators/benign-endpoint.sh:/opt/activity/benign-endpoint.sh:ro
 
   IAA-LINUX02:
     image: debian:13
     hostname: IAA-LINUX02
     container_name: IAA-LINUX02
-    command: sleep infinity
+    command: ["bash", "/opt/activity/benign-endpoint.sh", "linux"]
     restart: unless-stopped
     networks:
       iaa_lab_net:
         ipv4_address: 192.168.50.12
     volumes:
       - iaa_logs:/var/log/iaa
+      - ./activity-generators/benign-endpoint.sh:/opt/activity/benign-endpoint.sh:ro
 
   IAA-LINUX03:
     image: debian:13
     hostname: IAA-LINUX03
     container_name: IAA-LINUX03
-    command: sleep infinity
+    command: ["bash", "/opt/activity/benign-endpoint.sh", "linux"]
     restart: unless-stopped
     networks:
       iaa_lab_net:
         ipv4_address: 192.168.50.13
     volumes:
       - iaa_logs:/var/log/iaa
+      - ./activity-generators/benign-endpoint.sh:/opt/activity/benign-endpoint.sh:ro
 
   GW-ATTACK01:
     image: debian:13
