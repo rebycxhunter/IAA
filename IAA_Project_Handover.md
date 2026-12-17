@@ -389,6 +389,14 @@ Commits `5755c13`, `90a83f1` on `main`:
 - **Telemetry shipper decided (open decision 11):** Filebeat 8.17.0 as a sixth service in `lab/docker-compose.yml` (`lab/filebeat/filebeat.yml`), tailing NDJSON logs from the shared `iaa_logs` volume (mounted into all five endpoint containers at `/var/log/iaa`) and shipping to `192.168.1.223:5044`.
 - **Next:** `git pull` on LAB01, `docker compose up -d` in `lab/`, write a test JSON line into `/var/log/iaa/` from an endpoint container, confirm the document appears in the `iaa-logs-*` index (Kibana Discover or `curl 192.168.1.223:9200/iaa-logs-*/_search`).
 
+---
+
+## 16. Session log — benign activity generator on IAA-LINUX01 (14 December 2026)
+
+- Added `lab/activity-generators/benign-linux01.sh`: loops every 3–7 s appending NDJSON events (SSH login, file access, HTTP request, process start) with random fake users to `/var/log/iaa/linux01.log` on the shared `iaa_logs` volume.
+- `IAA-LINUX01` in `lab/docker-compose.yml` now runs the generator (`bash /opt/activity/benign-linux01.sh`, script mounted read-only) instead of `sleep infinity`.
+- This also re-tests the Filebeat → Logstash → ES pipeline once filebeat is running (see section 15).
+
 IAA Cybersecurity & Data Engineering Lab
 Project Handover
 Status: Architecture planning / brainstorming

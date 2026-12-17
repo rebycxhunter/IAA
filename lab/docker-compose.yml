@@ -36,13 +36,14 @@ services:
     image: debian:13
     hostname: IAA-LINUX01
     container_name: IAA-LINUX01
-    command: sleep infinity
+    command: ["bash", "/opt/activity/benign-linux01.sh"]
     restart: unless-stopped
     networks:
       iaa_lab_net:
         ipv4_address: 192.168.50.11
     volumes:
       - iaa_logs:/var/log/iaa
+      - ./activity-generators/benign-linux01.sh:/opt/activity/benign-linux01.sh:ro
 
   IAA-LINUX02:
     image: debian:13
