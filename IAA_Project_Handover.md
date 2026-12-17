@@ -397,6 +397,15 @@ Commits `5755c13`, `90a83f1` on `main`:
 - `IAA-LINUX01` in `lab/docker-compose.yml` now runs the generator (`bash /opt/activity/benign-linux01.sh`, script mounted read-only) instead of `sleep infinity`.
 - This also re-tests the Filebeat → Logstash → ES pipeline once filebeat is running (see section 15).
 
+---
+
+## 17. Session log — telemetry pipeline live end to end (17 December 2026)
+
+- **Root cause of earlier failures:** two separate issues. (1) beats image needs `command: ["-e"]` or it crash-loops (`unknown command "container"`). (2) `ndjson`/`keys_under_root` on the Filebeat side trips logstash-input-beats bug [#498](https://github.com/logstash-plugins/logstash-input-beats/issues/498) (`no implicit conversion of String into Hash` in BeatsHandler → connection reset). Workaround committed in `16558fc`: Filebeat ships raw NDJSON lines in `message`; Logstash parses with a `json` filter.
+- **Gotcha:** config-only changes need an explicit `docker compose restart <svc>` / `--force-recreate` — `up -d` alone does not restart containers whose compose definition didn't change.
+- **Result:** `iaa-logs-*` index created on ELK01, document count climbing (~164 and rising), zero beats TypeErrors. Endpoint → Filebeat → `192.168.1.223:5044` → Logstash → Elasticsearch verified end to end.
+- **Next:** create Kibana data view `iaa-logs-*` (http://192.168.1.223:5601) and explore in Discover; then continue with GhostWire scenario manager / remaining endpoint generators.
+
 IAA Cybersecurity & Data Engineering Lab
 Project Handover
 Status: Architecture planning / brainstorming
