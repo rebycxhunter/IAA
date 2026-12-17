@@ -101,11 +101,11 @@ Proposed logical workstation identities:
 
 | Logical endpoint | Department |
 |---|---|
-| `IAA-EXEC-01` | Executive Office |
-| `IAA-INTEL-01` | Intelligence |
-| `IAA-RESEARCH-01` | Research |
-| `IAA-FIELD-01` | Field Operations |
-| `IAA-ITSEC-01` | IT / Security |
+| `IAA-WIN-EXEC-01` | Executive Office |
+| `IAA-LIN-INTEL-01` | Intelligence |
+| `IAA-LIN-RESEARCH-01` | Research |
+| `IAA-LIN-FIELD-01` | Field Operations |
+| `IAA-LIN-ITSEC-01` | IT / Security |
 
 Employees have individual identities even if they share a logical workstation. The final mapping of employees to simulated containers is still open.
 
@@ -123,15 +123,17 @@ Each endpoint container should have its own:
 - Simulated users and activity.
 - Logs and telemetry.
 
-Proposed container identities and IPs:
+**Naming convention (confirmed):** `IAA-<OS>-<ROLE>-<NN>` for IAA devices — OS token `WIN`/`LIN`/`MAC`, role token from the org chart (`EXEC`, `INTEL`, `RESEARCH`, `FIELD`, `ITSEC`, `ADMIN`). GhostWire devices use `GW-LIN-<ROLE>`. Examples: `IAA-WIN-EXEC-01`, `GW-LIN-ATTACK01`.
 
-| Container | Proposed IP | Purpose |
+Container identities and IPs:
+
+| Container | IP | Purpose |
 |---|---|---|
-| `IAA-WIN-SIM01` | `192.168.50.10` | Windows-style telemetry simulation |
-| `IAA-LINUX01` | `192.168.50.11` | Research endpoint |
-| `IAA-LINUX02` | `192.168.50.12` | Field operations endpoint |
-| `IAA-LINUX03` | `192.168.50.13` | IT / Security endpoint |
-| `GW-ATTACK01` | `192.168.50.30` | GhostWire environment |
+| `IAA-WIN-EXEC-01` | `192.168.50.10` | Windows-style workstation, Executive Office |
+| `IAA-LIN-RESEARCH-01` | `192.168.50.11` | Linux workstation, Research Division |
+| `IAA-LIN-FIELD-01` | `192.168.50.12` | Linux workstation, Field Operations |
+| `IAA-LIN-ITSEC-01` | `192.168.50.13` | Linux workstation, IT / Security (SOC) |
+| `GW-LIN-ATTACK01` | `192.168.50.30` | GhostWire environment |
 
 These addresses are proposals, not deployed or finalized settings. The earlier proposed `192.168.50.0/24` range must be checked against the Docker and Proxmox network design before implementation.
 
@@ -287,6 +289,7 @@ Important distinction: Docker container IPs inside one LXC container are not aut
 | ELK environment | Separate `IAA-ELK01` LXC container |
 | Container management | Docker / Docker Compose |
 | Endpoint model | One container per simulated device |
+| Naming convention | `IAA-<OS>-<ROLE>-<NN>` for IAA devices; `GW-LIN-*` for GhostWire |
 | GhostWire control | Terminal-based scenario manager |
 | Attack model | Remote activity from GhostWire |
 | Employee activity | Continuous benign activity |
