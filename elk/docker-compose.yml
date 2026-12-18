@@ -42,11 +42,10 @@ services:
     container_name: iaa-kibana
     environment:
       - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
-      # Required even with security disabled; lab-only keys, do not reuse elsewhere
-      - xpack.encryptedSavedObjects.encryptionKey=iaa-lab-only-0123456789abcdef0123456789
-      - xpack.actions.encryptionKey=iaa-lab-actions-0123456789abcdef01234567
-      # TEMP: debug logging to diagnose alerting 500s — remove once fixed
-      - LOGGING_ROOT_LEVEL=debug
+      # Required even with security disabled; lab-only keys, do not reuse elsewhere.
+      # NOTE: Kibana docker maps env vars via underscore convention, not dots.
+      - XPACK_ENCRYPTEDSAVEDOBJECTS_ENCRYPTIONKEY=iaa-lab-only-0123456789abcdef0123456789
+      - XPACK_ACTIONS_ENCRYPTIONKEY=iaa-lab-actions-0123456789abcdef01234567
     ports:
       - "5601:5601"
     depends_on:
