@@ -76,13 +76,16 @@ services:
     image: debian:13
     hostname: GW-LIN-ATTACK01
     container_name: GW-LIN-ATTACK01
-    command: sleep infinity
+    # Install openssh-client once (for real remote attempts), then stay up for
+    # interactive scenario launches via: docker exec GW-LIN-ATTACK01 bash /opt/ghostwire/ghostwire.sh run <scenario>
+    command: ["bash", "-c", "command -v ssh >/dev/null 2>&1 || (apt-get update -qq && apt-get install -y -qq openssh-client); sleep infinity"]
     restart: unless-stopped
     networks:
       iaa_lab_net:
         ipv4_address: 192.168.50.30
     volumes:
       - iaa_logs:/var/log/iaa
+      - ./ghostwire:/opt/ghostwire:ro
 
   filebeat:
     image: docker.elastic.co/beats/filebeat:8.17.0
