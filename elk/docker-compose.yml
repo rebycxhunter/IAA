@@ -1,5 +1,6 @@
 # ELK stack (runs on IAA-ELK01, independent Compose project from the lab VM)
-# Single-node lab deployment. Security is disabled for simplicity — lab only, never expose publicly.
+# Single-node lab deployment. Security is enabled (required for Security-app detection rules);
+# lab only, never expose publicly. All credentials below are lab-only throwaways.
 
 name: iaa-elk
 
@@ -13,7 +14,8 @@ services:
     container_name: iaa-elasticsearch
     environment:
       - discovery.type=single-node
-      - xpack.security.enabled=false
+      - xpack.security.enabled=true
+      - ELASTIC_PASSWORD=iaa-lab-elastic-CHANGE-ME
       - ES_JAVA_OPTS=-Xms512m -Xmx512m
     ports:
       - "9200:9200"
@@ -26,6 +28,9 @@ services:
   logstash:
     image: docker.elastic.co/logstash/logstash:8.17.0
     container_name: iaa-logstash
+    environment:
+      - ELASTICSEARCH_USERNAME=elastic
+      - ELASTICSEARCH_PASSWORD=iaa-lab-elastic-CHANGE-ME
     volumes:
       - ./logstash/pipeline:/usr/share/logstash/pipeline:ro
     ports:
@@ -42,7 +47,9 @@ services:
     container_name: iaa-kibana
     environment:
       - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
-      # Required even with security disabled; lab-only keys, do not reuse elsewhere.
+      - ELASTICSEARCH_USERNAME=elastic
+      - ELASTICSEARCH_PASSWORD=iaa-lab-elastic-CHANGE-ME
+      # Required for alerting; lab-only keys, do not reuse elsewhere.
       # NOTE: Kibana docker maps env vars via underscore convention, not dots.
       - XPACK_ENCRYPTEDSAVEDOBJECTS_ENCRYPTIONKEY=iaa-lab-only-0123456789abcdef0123456789
       - XPACK_ACTIONS_ENCRYPTIONKEY=iaa-lab-actions-0123456789abcdef01234567
