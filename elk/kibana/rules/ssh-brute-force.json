@@ -1,0 +1,19 @@
+{
+  "name": "SSH brute force on IAA endpoints",
+  "tags": ["iaa", "ssh"],
+  "rule_type_id": ".es-query",
+  "consumer": "alerts",
+  "schedule": { "interval": "1m" },
+  "enabled": true,
+  "actions": [],
+  "params": {
+    "size": 100,
+    "threshold": [5],
+    "thresholdComparator": ">",
+    "index": ["iaa-logs-*"],
+    "timeField": "@timestamp",
+    "esQuery": "{\"query\":{\"bool\":{\"filter\":[{\"match_phrase\":{\"event.action\":\"ssh-login\"}},{\"match_phrase\":{\"event.outcome\":\"failure\"}}]}}}",
+    "timeWindowSize": 5,
+    "timeWindowUnit": "m"
+  }
+}
