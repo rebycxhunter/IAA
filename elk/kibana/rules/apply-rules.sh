@@ -1,17 +1,20 @@
 #!/usr/bin/env bash
-# Apply all Kibana alerting rules in this directory via the Kibana API.
-# Usage: ./apply-rules.sh [kibana_base_url]   (default http://localhost:5601)
-# Requires the Kibana port forward: ssh -L 5601:192.168.1.223:5601 root@<elk01>
+# Create Kibana Security detection rules from this directory via the API.
+# Usage: KIBANA_PASSWORD=<password> ./apply-rules.sh [kibana_base_url]
+# Default URL: http://localhost:5601. Existing rule_ids are not overwritten.
 set -euo pipefail
 
 BASE="${1:-http://localhost:5601}"
 DIR="$(cd "$(dirname "$0")" && pwd)"
+USERNAME="${KIBANA_USERNAME:-elastic}"
+PASSWORD="${KIBANA_PASSWORD:?Set KIBANA_PASSWORD to the Kibana login password}"
 
 for f in "$DIR"/*.json; do
-  echo "Applying $(basename "$f") ..."
-  curl -s -X POST "$BASE/api/alerting/rule" \
+  echo "Creating $(basename "$f") ..."
+  curl --fail-with-body -sS -u "$USERNAME:$PASSWORD" \
+    -X POST "$BASE/api/detection_engine/rules" \
     -H 'kbn-xsrf: true' -H 'Content-Type: application/json' \
-    --data-binary "@$f" | head -c 400
+    --data-binary "@$f"
   echo
   echo
 done

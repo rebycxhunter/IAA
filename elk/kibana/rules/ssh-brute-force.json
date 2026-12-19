@@ -1,19 +1,19 @@
 {
   "name": "SSH brute force on IAA endpoints",
-  "tags": ["iaa", "ssh"],
-  "rule_type_id": ".es-query",
-  "consumer": "alerts",
-  "schedule": { "interval": "1m" },
+  "description": "Detects six or more failed SSH login events within a five-minute window on IAA endpoints.",
   "enabled": true,
-  "actions": [],
-  "params": {
-    "size": 100,
-    "threshold": [5],
-    "thresholdComparator": ">",
-    "index": ["iaa-logs-*"],
-    "timeField": "@timestamp",
-    "esQuery": "{\"query\":{\"bool\":{\"filter\":[{\"match_phrase\":{\"event.action\":\"ssh-login\"}},{\"match_phrase\":{\"event.outcome\":\"failure\"}}]}}}",
-    "timeWindowSize": 5,
-    "timeWindowUnit": "m"
-  }
+  "from": "now-5m",
+  "index": ["iaa-logs-*"],
+  "interval": "1m",
+  "language": "kuery",
+  "query": "event.action : \"ssh-login\" and event.outcome : \"failure\"",
+  "risk_score": 47,
+  "rule_id": "iaa-ssh-brute-force",
+  "severity": "medium",
+  "tags": ["iaa", "ssh", "brute force"],
+  "threshold": {
+    "field": "event.action.keyword",
+    "value": 6
+  },
+  "type": "threshold"
 }
